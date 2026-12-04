@@ -194,11 +194,24 @@ function(input, output, session){
   # PANEL 2
   # ----------------------------------------------------------------------------------------------------------- # 
   
-  # Read the dataframe
-  dataframe_sequence <-reactive({
-    if (is.null(input$datafile_forseq))
-      return(NULL)                
-    data<-read.csv(input$datafile_forseq$datapath, stringsAsFactors = F)
+  # Read the uploaded table (the CSV downloaded from the World maps pane), with a clear message if it can't be used
+  upload_columns <- c("Species", "Marker", "IUCN", "Sequenced")
+  dataframe_sequence <- reactive({
+    req(input$datafile_forseq)
+    data <- tryCatch(read.csv(input$datafile_forseq$datapath, stringsAsFactors = FALSE, strip.white = TRUE),
+                     error = function(e) NULL)
+    validate(need(!is.null(data) && nrow(data) > 0,
+                  "The file could not be read or is empty. Upload the CSV table downloaded from the World maps pane."))
+    missing <- setdiff(upload_columns, names(data))
+    validate(need(length(missing) == 0, paste0(
+      "The file must contain the columns ", paste(upload_columns, collapse = ", "),
+      " (as in the table downloaded from the World maps pane). Missing: ", paste(missing, collapse = ", "), ".",
+      if (ncol(data) == 1 && grepl(";", readLines(input$datafile_forseq$datapath, n = 1, warn = FALSE)))
+        " The file seems to be separated by ';': save it with ',' as separator." else "")))
+    unknown <- setdiff(unique(data$Marker), primers_type$marker)
+    validate(need(length(unknown) < length(unique(data$Marker)), paste0(
+      "None of the primers of column Marker are in GAPeDNA (", paste(head(unknown, 5), collapse = ", "), "). ",
+      "Use the primer names of the World maps pane.")))
     data
   })
   

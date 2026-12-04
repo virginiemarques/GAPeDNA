@@ -60,3 +60,24 @@ test_that("Extract sequences: an uploaded table gets its sequences, synonyms inc
     expect_true(syn$ncbi_species %in% out$Species_NCBI)  # sequences stored under the synonym are found
   })
 })
+
+test_that("Extract sequences: an unusable upload gives a clear message", {
+  marker <- read_pq("primers.parquet")$marker[1]
+  upload <- function(lines) {
+    f <- withr::local_tempfile(fileext = ".csv", .local_envir = parent.frame(2))
+    writeLines(lines, f)
+    f
+  }
+  cases <- list(
+    "could not be read or is empty" = upload(character(0)),
+    "Missing: IUCN, Sequenced" = upload(c("Species,Marker", paste0("Gadus morhua,", marker))),
+    "separated by ';'" = upload(c("RegionName;Marker;Species;IUCN;Sequenced", paste0("X;", marker, ";Gadus morhua;LC;Yes"))),
+    "None of the primers" = upload(c("Species,Marker,IUCN,Sequenced", "Gadus morhua,Not_a_primer,LC,Yes"))
+  )
+  shiny::testServer(app, {
+    for (message in names(cases)) {
+      session$setInputs(datafile_forseq = list(name = "upload.csv", datapath = cases[[message]]))
+      expect_error(data_seq_download(), message, fixed = TRUE, class = "shiny.silent.error")
+    }
+  })
+})

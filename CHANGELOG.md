@@ -37,6 +37,8 @@ reference database and data pipeline. Data from earlier versions can no longer b
   species x primer pairs); their sequences are now found through `data/species_names.parquet`
 - IUCN: old "Lower Risk" categories (LR/nt, LR/lc) mapped to NT and LC again, as before 1.2.0
 - DD (Data Deficient) and "Not evaluated" now have different colours
+- Extract sequences pane: an uploaded file that can't be used (empty, missing columns, separated by `;`,
+  unknown primers) now gives a clear message instead of an error
 
 ## [1.2.0] - 2026-03-05
 
