@@ -5,7 +5,6 @@ library(htmltools)
 library(shinythemes)
 library(DT)
 library(shinycssloaders)
-library(sf)
 library(dplyr)
 library(DBI)
 library(duckdb)
@@ -78,10 +77,19 @@ primer_targets <- primer_targets %>%
   filter(target == "yes") %>%
   select(marker, taxa)
 
-# Region polygons: GeoParquet files (WKB geometry, WGS 84), one per map layer
-read_layer <- function(layer) {
-  x <- dbGetQuery(con, sprintf("SELECT RegionName, geometry FROM read_parquet('data/layers/%s.parquet')", layer))
-  st_sf(RegionName = x$RegionName,
-        geometry = st_as_sfc(structure(lapply(x$geometry, as.raw), class = "WKB"), crs = 4326))
-}
-geometries <- lapply(setNames(nm = unique(datasets$layer)), read_layer)
+# Region polygons of each taxon & resolution (datasets.csv), ready to be sent to the browser.
+# data/map_shapes.parquet (step 07 of Generate_data_GAPeDNA) holds each region of each map layer, simplified,
+# as the JSON that leaflet's addPolygons() sends to the browser: converting the polygons here would take 3 s
+# at every startup. A map is the JSON of its regions joined, inserted as is in the message sent to the
+# browser (Shiny sends class "json" verbatim); they are the same for all primers and all sessions.
+# Regions of a taxon & resolution: those of region_stats (the same for all primers)
+shapes <- dbGetQuery(con, "SELECT layer, region, shape FROM read_parquet('data/map_shapes.parquet') ORDER BY layer, region")
+dataset_regions <- dbGetQuery(con, "SELECT DISTINCT taxa, resolution, region FROM region_stats")
+region_shapes <- lapply(seq_len(nrow(datasets)), function(i) {
+  d <- datasets[i, ]
+  regions <- dataset_regions$region[dataset_regions$taxa == d$taxa & dataset_regions$resolution == d$resolution]
+  x <- shapes[shapes$layer == d$layer & shapes$region %in% regions, ]
+  list(ids = x$region, json = structure(paste0("[", paste(x$shape, collapse = ","), "]"), class = "json"))
+})
+names(region_shapes) <- paste(datasets$taxa, datasets$resolution, sep = " / ")
+rm(shapes, dataset_regions)

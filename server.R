@@ -45,23 +45,31 @@ function(input, output, session){
   
   # ------- Dataset --------- # 
   
-  # Percentage of sequenced species per region for the chosen taxon, resolution & primer, as spatial object
-  datasetInput <- reactive({ 
-    # Verify the input or not null before selection
-    req(input$taxon_chosen, input$resolution_chosen, input$the_marker)
-    # Map layer corresponding to the chosen dataset
-    layer_chosen <- datasets %>%
+  # Map layer corresponding to the chosen taxon & resolution
+  layer_chosen <- reactive({
+    req(input$taxon_chosen, input$resolution_chosen)
+    layer <- datasets %>%
       dplyr::filter(taxa == input$taxon_chosen, resolution == input$resolution_chosen) %>%
       pull(layer)
-    req(length(layer_chosen) == 1)
-    # Get dataset
-    stats <- dbGetQuery(con, "
+    req(length(layer) == 1)
+    layer
+  })
+
+  # Percentage of sequenced species per region for the chosen taxon, resolution & primer.
+  # Skipped while the primer is still the one of the previous taxon (the primer list is being updated)
+  region_stats <- reactive({
+    req(layer_chosen(), input$the_marker %in% taxon_primers()$marker)
+    dbGetQuery(con, "
       SELECT region AS RegionName, n_tot AS nombre_tot, n_seq AS nombre_seq, pct_seq AS pourcent_seq
       FROM region_stats
       WHERE taxa = ? AND resolution = ? AND marker = ?",
       params = list(input$taxon_chosen, input$resolution_chosen, input$the_marker))
-    geometries[[layer_chosen]] %>%
-      inner_join(stats, by = "RegionName")
+  })
+
+  # The regions drawn on the map (those with a polygon) and their values
+  datasetInput <- reactive({
+    stats <- region_stats()
+    stats[stats$RegionName %in% region_shapes[[paste(input$taxon_chosen, input$resolution_chosen, sep = " / ")]]$ids, ]
   })
   
   # -------- Map Leaflet ------ # 
@@ -89,39 +97,58 @@ function(input, output, session){
       )
   }) # End of leaflet
   
-  # Swap the polygons when the dataset changes, without reloading the map tiles
+  # Labels in %
+  region_labels <- function(d) {
+    sprintf("<strong>%s</strong><br/>%g %% sequenced <br/> %g / %g sequenced species",
+            d$RegionName, d$pourcent_seq, d$nombre_seq, d$nombre_tot)
+  }
+
+  # Update the polygons, without reloading the map tiles. The polygons (up to 2 MB) are sent to the browser only
+  # when the taxon or the resolution changes: the regions of a taxon & resolution are the same for all primers,
+  # so a new primer only recolours them and updates their labels in place (www/restyle.js): the map, its tiles
+  # and its zoom stay as they are. The waiting wheel is shown while new polygons are computed and drawn.
+  drawn <- NULL  # taxon & resolution whose polygons are on the map
   observe({
-    data_map <- datasetInput()
-    # Labels in %
-    labels <- sprintf(
-      "<strong>%s</strong><br/>%g %% sequenced <br/> %g / %g sequenced species",
-      data_map$RegionName, data_map$pourcent_seq, data_map$nombre_seq, data_map$nombre_tot) %>% 
-      lapply(htmltools::HTML)
-    # Print polygons
-    leafletProxy("map", data = data_map) %>%
+    stats <- region_stats()
+    shown <- c(input$taxon_chosen, input$resolution_chosen)
+    if (identical(shown, drawn)) {
+      session$sendCustomMessage("restyle_regions", list(
+        ids = as.list(stats$RegionName),
+        colors = as.list(conpal(stats$pourcent_seq)),
+        labels = as.list(region_labels(stats))))
+      return()
+    }
+    drawn <<- shown
+    showSpinner("map")  # hidden by the last leaflet call below, once the polygons are drawn
+    # Polygons converted at startup for all sessions (global.R); stats in the same order
+    shapes <- region_shapes[[paste(input$taxon_chosen, input$resolution_chosen, sep = " / ")]]
+    stats <- stats[match(shapes$ids, stats$RegionName), ]
+    # Print polygons: what addPolygons() sends, with the polygons already converted
+    leafletProxy("map") %>%
       clearShapes() %>%
-      addPolygons(
-        layerId = ~RegionName, group = "continuous",
-        smoothFactor = 1, fillOpacity = 1,
-        fillColor = ~conpal(pourcent_seq),
-        weight = 1,
-        opacity = 1,
-        color = "grey",
-        dashArray = "1",
-        highlight = highlightOptions(
+      invokeMethod(
+        NULL, "addPolygons", shapes$json,
+        stats$RegionName,  # layerId
+        "continuous",      # group
+        c(pathOptions(), list(stroke = TRUE, color = "grey", weight = 1, opacity = 1, fill = TRUE,
+                              fillColor = conpal(stats$pourcent_seq), fillOpacity = 1, dashArray = "1",
+                              smoothFactor = 1, noClip = FALSE)),
+        NULL, NULL,        # popup, popupOptions
+        lapply(region_labels(stats), htmltools::HTML),
+        labelOptions(
+          style = list("font-weight" = "normal", padding = "3px 8px"),
+          textsize = "15px",
+          direction = "auto"
+        ),
+        highlightOptions(
           weight = 5,
           color = "#666",
           dashArray = "",
           fillOpacity = 1,
           bringToFront = TRUE
-        ),
-        label = labels,
-        labelOptions = labelOptions(
-          style = list("font-weight" = "normal", padding = "3px 8px"),
-          textsize = "15px",
-          direction = "auto"
         )
-      )
+      ) %>%
+      invokeMethod(NULL, "hideSpinner")  # www/restyle.js
   })
   
   

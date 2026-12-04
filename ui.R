@@ -42,7 +42,8 @@ panel1 <- tabPanel(title = "World maps",fluid = TRUE, icon = icon("globe-africa"
                        h5("Click on a polygon to display the list of corresponding species"),
                        
                        # Leaflet map with waiting wheel
-                       column(width = 12, withSpinner(leafletOutput("map"), type=6)),
+                       column(width = 12, withSpinner(leafletOutput("map"), type=6, hide.ui = FALSE)),
+                       tags$script(src = "restyle.js"),
                        # The table
                        column(width = 12, hr(),
                               DT::dataTableOutput("tableau"))

@@ -105,12 +105,12 @@ Parquet file on demand.
 | `iucn.parquet` | IUCN Red List category and family of each species |
 | `primers.parquet` | Primers and their mitochondrial position |
 | `sequences.parquet` | In silico PCR sequences (zstd-compressed) |
-| `layers/*.parquet` | Region polygons (GeoParquet, WGS 84), one file per map layer |
+| `map_shapes.parquet` | Region polygons of each map layer, simplified and ready to be sent to the browser (`layer, region, shape`) |
 
 To update the data, run the pipeline in `Generate_data_GAPeDNA`, then copy its outputs:
 
 ```bash
-cp -R ../Generate_data_GAPeDNA/generate_maps/outputs/. data/
+cp ../Generate_data_GAPeDNA/generate_maps/outputs/*.parquet data/
 ```
 
 The taxon × resolution combinations shown in the app, and the map layer each one is drawn on, are listed in

@@ -21,7 +21,7 @@ test_that("World maps: every taxon x resolution x primer gives a map", {
       for (m in markers) {
         session$setInputs(taxon_chosen = d$taxa, resolution_chosen = d$resolution, the_marker = m)
         map <- datasetInput()
-        expect(inherits(map, "sf") && nrow(map) > 0, paste(d$taxa, "/", d$resolution, "/", m, ": empty map"))
+        expect(is.data.frame(map) && nrow(map) > 0, paste(d$taxa, "/", d$resolution, "/", m, ": empty map"))
       }
     }
   })
