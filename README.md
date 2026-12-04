@@ -48,7 +48,7 @@ The database is updated periodically. Current version: **MIDORI2 GenBank 274 (20
 
 1. **Choose a taxon** — marine fish, freshwater fish, or elasmobranchs
 2. **Choose a spatial resolution** — available options update automatically based on the taxon
-3. **Choose a mitochondrial marker position** — 12S, 16S, COI, CytB, or 18S
+3. **Choose a mitochondrial marker position** — 12S, 16S, CytB, or COI (elasmobranchs only)
 4. **Choose a primer pair** — the interactive map renders immediately
 
 Hover over any polygon to display the percentage of species sequenced. Click a polygon to load the full species list in the table below, with IUCN status and sequencing status per species. The table supports filtering and sorting. Use the **Download** button to export it as CSV.
@@ -92,7 +92,7 @@ runApp()
 ### Data
 
 The app reads only Parquet files in `data/`, written by the companion pipeline
-[`Generate_data_GAPeDNA`](../Generate_data_GAPeDNA/) (`generate_maps/outputs/`). At startup the small tables
+[`Generate_data_GAPeDNA`](https://github.com/virginiemarques/Generate_data_GAPeDNA) (`generate_maps/outputs/`). At startup the small tables
 are loaded into an in-memory [DuckDB](https://duckdb.org) database; the sequences are read from their
 Parquet file on demand.
 

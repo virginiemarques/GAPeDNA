@@ -243,7 +243,7 @@ panel3 <- tabPanel("About", fluid = TRUE, icon = icon("info-circle"),
       div(class = "credit-block",
         tags$p(tags$b("Development & maintenance: "), "Virginie Marques"),
         tags$p(tags$b("Illustration: "), "P. Lopez"),
-        tags$p(tags$b("Server infrastructure: "), "M. Q. Quidoz (CEFE)"),
+        tags$p(tags$b("Server deployment: "), "A. Granier (CEFE)"),
         tags$p(
           tags$a(icon("github"), " Source code on GitHub",
                  href = "https://github.com/virginiemarques/GAPeDNA",

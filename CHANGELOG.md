@@ -21,10 +21,16 @@ reference database and data pipeline. Data from earlier versions can no longer b
     `data-raw/build_db.R` no longer used
 - `datasets.csv` and `primer_targets.csv` moved from `data-raw/` to `data/`;
   primer targets are checked against the data at startup
+- Extract sequences pane: the empty `forward_mismatch` and `reverse_mismatch` columns are removed from
+  the table and its download (CRABS does not count mismatches); the texts now say that up to 3
+  mismatches per primer are accepted but not reported
+- IUCN legend under the species tables: dark text and rounded chips, readable on every colour
+- README: new demo GIF of the current app
 
 ### Added
 
 - Primer `Taberlet_12S_Chon01` (Elasmobranches)
+- Tests (`tests/testthat`: data contract and app) run by GitHub Actions on every push and pull request
 - Extract sequences pane: column `Species_NCBI`, the name under which each sequence is stored in the
   reference database
 - IUCN categories EX (Extinct) and EW (Extinct in the Wild) coloured in the species tables; the table
@@ -58,8 +64,7 @@ reference database and data pipeline. Data from earlier versions can no longer b
 - IUCN Red List data refreshed (2026-03-05) using rredlist API v4; family
   classification now uses COL/GBIF backbone taxonomy
 - Number of mismatches in the primers region is no longer displayed as the functionality 
-  is not yet implemented in CRABS: the `forward_mismatch` and `reverse_mismatch` columns are
-  removed from the Extract sequences table and its download
+  is not yet implemented in CRABS
 
 ## [1.1.2] - 2024-03-13
 
