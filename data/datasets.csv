@@ -1,0 +1,10 @@
+taxa,resolution,layer
+Marine fish,Provinces,marine_province
+Marine fish,Ecoregions,marine_ecoregion
+Marine fish,World,marine_world
+Freshwater fish,Basins,freshwater_basin
+Freshwater fish,World,freshwater_world
+Elasmobranches,Ecoregions,marine_ecoregion
+Elasmobranches,Provinces,marine_province
+Elasmobranches,Basins,freshwater_basin
+Elasmobranches,World,marine_world

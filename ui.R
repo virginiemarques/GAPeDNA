@@ -1,41 +1,4 @@
-# Library 
-# if (!require("pacman")) install.packages("pacman") ; library(pacman)
-# pacman::p_load(shiny, leaflet, htmlwidgets, htmltools, sf, tidyverse, shinythemes, DT, shinydashboard, shinycssloaders)
-
-library(shiny)
-library(leaflet)
-library(htmltools)
-library(shinythemes)
-library(DT)
-library(shinycssloaders)
-
-# Add a file to guide decision within the app
-organisation <- data.frame(
-  taxa = c(
-    "Marine fish", "Marine fish", "Marine fish",
-    "Freshwater fish", "Freshwater fish",
-    "Elasmobranches", "Elasmobranches", "Elasmobranches", "Elasmobranches"
-  ),
-  resolution = c(
-    "Provinces", "Ecoregions", "World",
-    "Basins", "World",
-    "Ecoregions", "Provinces", "Basins", "World"
-  ),
-  data_chosen = c(
-    "occurence_marine_province", "occurence_marine_ecoregion", "occurence_marine_world",
-    "occurence_freshwater_basin", "occurence_freshwater_world",
-    "occurence_shark_ecoregion", "occurence_shark_province", "occurence_shark_basin", "occurence_shark_world"
-  ),
-  geometry = c(
-    "marine_province", "marine_ecoregion", "marine_world",
-    "freshwater_basin", "freshwater_world",
-    "marine_ecoregion", "marine_province", "freshwater_basin", "marine_world"
-  ),
-  stringsAsFactors = FALSE
-)
-
-# Markers 
-choices_marker <- c("12S",  "16S",  "COI",  "CytB", "18S")
+# Libraries and shared objects (datasets) are set in global.R
 
 # Panels
 
@@ -52,17 +15,14 @@ panel1 <- tabPanel(title = "World maps",fluid = TRUE, icon = icon("globe-africa"
                        # Inputs 
                        # Select taxa
                        selectInput("taxon_chosen",label = "Choose a taxon",
-                                   choices = unique(organisation$taxa),
+                                   choices = unique(datasets$taxa),
                                    selected = "Marine fish"),
                        
                        # Select geographic resolution
                        uiOutput("control_resolution"),
                        
                        # Select marker position
-                       selectInput("marker_position", 
-                                   label = "Choose a mitochondrial position",
-                                   choices = choices_marker,
-                                   selected = "12S"),
+                       uiOutput("control_position"),
                        
                        # Select primer
                        uiOutput("control_marker"),
@@ -72,7 +32,7 @@ panel1 <- tabPanel(title = "World maps",fluid = TRUE, icon = icon("globe-africa"
                        
                        hr(), 
                        
-                       tags$footer(tags$p("Reference database version: MIDORI2 GB269 2025-12-09"))
+                       tags$footer(tags$p("Reference database version: MIDORI2 GB274 2026-11-12"))
 
                      ), # End sidebarpanel
                      
@@ -82,9 +42,7 @@ panel1 <- tabPanel(title = "World maps",fluid = TRUE, icon = icon("globe-africa"
                        h5("Click on a polygon to display the list of corresponding species"),
                        
                        # Leaflet map with waiting wheel
-                       column(width = 12, withSpinner(leafletOutput("map"), type=6)),# Try to put a waiting sign,
-                       # Explanation text
-                       column(width = 12,  textOutput("selected_txt")),
+                       column(width = 12, withSpinner(leafletOutput("map"), type=6)),
                        # The table
                        column(width = 12, hr(),
                               DT::dataTableOutput("tableau"))
@@ -105,7 +63,6 @@ panel2 <- tabPanel("Extract sequences",fluid = TRUE, icon = icon("dna"),
                        # Fix width
                        width=4,
                        
-                       # Specify somewhere: sep = "," and the name of species_ column
                        fileInput('datafile_forseq', 'Choose a CSV file (generated from the World maps pane)',
                                  accept=c('csv', 'comma-separated-values','.csv')), 
                        
@@ -119,9 +76,8 @@ panel2 <- tabPanel("Extract sequences",fluid = TRUE, icon = icon("dna"),
                        # Main 
                      
                        mainPanel(
-                         h5("Open a .csv file for the World maps panel to display a table with their sequences and number of mismatches on each primer"),
+                         h5("Open a .csv file for the World maps panel to display a table with their sequences"),
                          h5("You can search species name as well as sequences on the search box, and download the full table"),
-                         h5("A high number of mismatches can lead to decrease chances of amplification"),
                          br(),br(),
                          column(width = 10, DT::dataTableOutput("table_output_sequences"))
                        ))
@@ -156,7 +112,8 @@ panel3 <- tabPanel("About", fluid = TRUE, icon = icon("info-circle"),
       div(class = "note-box",
         tags$b("Important: "),
         "Reference sequences can now be recovered even in the absence of the 
-        binding site in silico. A maximum of 3 mismatches per primer is tolerated."
+        binding site in silico. A maximum of 3 mismatches per primer is tolerated; the number of
+        mismatches of each sequence is not reported (CRABS does not count them)."
       )
     ),
 
@@ -286,7 +243,7 @@ panel3 <- tabPanel("About", fluid = TRUE, icon = icon("info-circle"),
       div(class = "credit-block",
         tags$p(tags$b("Development & maintenance: "), "Virginie Marques"),
         tags$p(tags$b("Illustration: "), "P. Lopez"),
-        tags$p(tags$b("Server infrastructure: "), "M. Q. Quidoz (CEFE)"),
+        tags$p(tags$b("Server deployment: "), "A. Granier (CEFE)"),
         tags$p(
           tags$a(icon("github"), " Source code on GitHub",
                  href = "https://github.com/virginiemarques/GAPeDNA",
@@ -295,13 +252,13 @@ panel3 <- tabPanel("About", fluid = TRUE, icon = icon("info-circle"),
       )
     ),
 
-    tags$p(class = "info-footer", "Last updated March 2026")
+    tags$p(class = "info-footer", "Last updated December 2026")
 
   ) # end info-page
 ) # End panel3
 
 #### UI ----
-navbarPage(title = "GAPeDNA v1.2.0",
+navbarPage(title = "GAPeDNA v2.0.0",
                  theme = shinytheme("flatly"),
                  header = tags$style(
                    # Match Esri.WorldStreetMap ocean colour so tile edges are invisible
