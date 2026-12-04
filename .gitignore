@@ -5,7 +5,6 @@
 test/
 reprex/
 *Rproj
-data/*R
 .DS_Store
 
 # Local only, never committed

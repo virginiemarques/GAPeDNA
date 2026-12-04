@@ -135,7 +135,6 @@ function(input, output, session){
     event <- input$map_shape_click
     req(event)
     SelectedID(event$id)
-    #print(event$id) # Verification
   })
   
   # The table: species of the selected polygon, with IUCN category and sequencing status for the chosen primer
@@ -274,11 +273,10 @@ function(input, output, session){
                   backgroundColor = styleEqual(names(iucn_colours), unname(iucn_colours)))
   })
   
-  # Download the sequence table
-  # Check the name -- input thing but before the .csv
+  # Download the sequence table, named after the uploaded file
   output$download_sequences <- downloadHandler(
     filename = function() {
-      paste(strsplit(as.character(input$datafile_forseq), ".csv")[[1]], "_with_sequences", ".csv", sep = "")
+      paste0(tools::file_path_sans_ext(input$datafile_forseq$name), "_with_sequences.csv")
     },
     content = function(file) {
       write.csv(data_seq_download(), file, row.names = FALSE)

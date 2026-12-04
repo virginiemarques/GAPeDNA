@@ -1,7 +1,4 @@
-# Library
-# if (!require("pacman")) install.packages("pacman") ; library(pacman)
-# pacman::p_load(shiny, leaflet, htmlwidgets, htmltools, sf, dplyr, shinythemes, DT, shinycssloaders, DBI, duckdb)
-
+# Libraries (also listed in DESCRIPTION)
 library(shiny)
 library(leaflet)
 library(htmltools)

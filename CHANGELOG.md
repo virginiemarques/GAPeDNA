@@ -39,6 +39,8 @@ reference database and data pipeline. Data from earlier versions can no longer b
 - DD (Data Deficient) and "Not evaluated" now have different colours
 - Extract sequences pane: an uploaded file that can't be used (empty, missing columns, separated by `;`,
   unknown primers) now gives a clear message instead of an error
+- Extract sequences pane: the downloaded file is named after the uploaded file even when its name
+  contains "csv" (e.g. `my_csv_species.csv` gave `my_with_sequences.csv`)
 
 ## [1.2.0] - 2026-03-05
 

@@ -42,9 +42,7 @@ panel1 <- tabPanel(title = "World maps",fluid = TRUE, icon = icon("globe-africa"
                        h5("Click on a polygon to display the list of corresponding species"),
                        
                        # Leaflet map with waiting wheel
-                       column(width = 12, withSpinner(leafletOutput("map"), type=6)),# Try to put a waiting sign,
-                       # Explanation text
-                       column(width = 12,  textOutput("selected_txt")),
+                       column(width = 12, withSpinner(leafletOutput("map"), type=6)),
                        # The table
                        column(width = 12, hr(),
                               DT::dataTableOutput("tableau"))
@@ -65,7 +63,6 @@ panel2 <- tabPanel("Extract sequences",fluid = TRUE, icon = icon("dna"),
                        # Fix width
                        width=4,
                        
-                       # Specify somewhere: sep = "," and the name of species_ column
                        fileInput('datafile_forseq', 'Choose a CSV file (generated from the World maps pane)',
                                  accept=c('csv', 'comma-separated-values','.csv')), 
                        

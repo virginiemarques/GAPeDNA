@@ -3,6 +3,7 @@
 [![DOI](https://img.shields.io/badge/DOI-10.1111%2Fddi.13142-blue)](https://onlinelibrary.wiley.com/doi/10.1111/ddi.13142?af=R)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Shiny](https://img.shields.io/badge/Shiny-live%20app-brightgreen)](https://shiny.cefe.cnrs.fr/GAPeDNA/)
+[![tests](https://github.com/virginiemarques/GAPeDNA/actions/workflows/tests.yml/badge.svg?branch=master)](https://github.com/virginiemarques/GAPeDNA/actions/workflows/tests.yml)
 
 **GAPeDNA** is an interactive web application for exploring taxonomic coverage gaps in eDNA metabarcoding reference databases. For a given primer pair and taxonomic group, it maps the proportion of species represented in the reference database across spatial regions worldwide.
 
@@ -14,7 +15,7 @@
 
 ## Overview
 
-![](README/schema_method2.png)
+![](www/schema_method2.png)
 
 Reference sequences can now be recovered even in the absence of the primer binding sites by in silico PCR. GAPeDNA accounts for up to 3 mismatches per primer.
 
