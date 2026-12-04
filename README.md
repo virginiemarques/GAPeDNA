@@ -17,7 +17,7 @@
 
 ![](www/schema_method2.png)
 
-Reference sequences can now be recovered even in the absence of the primer binding sites by in silico PCR. GAPeDNA accounts for up to 3 mismatches per primer.
+Reference sequences can now be recovered even in the absence of the primer binding sites by in silico PCR. Up to 3 mismatches per primer are accepted; the number of mismatches of each sequence is not reported, as CRABS does not count them.
 
 The database is updated periodically. Current version: **MIDORI2 GenBank 274 (2026-11-12)**.
 
@@ -27,7 +27,7 @@ The database is updated periodically. Current version: **MIDORI2 GenBank 274 (20
 
 - **Interactive choropleth maps** — visualise per-region primer coverage as a percentage of species with a reference sequence
 - **Species table** — click any polygon to display the full species list for that region, including IUCN conservation status and sequencing status for the selected marker
-- **Sequence extraction** — upload a downloaded species table to retrieve the corresponding reference sequences and per-primer mismatch counts
+- **Sequence extraction** — upload a downloaded species table to retrieve the corresponding reference sequences
 - **Download** — export species tables and sequence data as CSV
 
 ---
@@ -55,13 +55,13 @@ Hover over any polygon to display the percentage of species sequenced. Click a p
 
 ### Sequence extraction pane
 
-Upload a CSV file exported from the World maps pane. The app will join each species to its reference sequences for the corresponding marker, including those stored under a synonym (column `Species_NCBI`: name in the reference database), and display per-primer mismatch counts. The full table (including complete sequences) can be downloaded.
+Upload a CSV file exported from the World maps pane. The app will join each species to its reference sequences for the corresponding marker, including those stored under a synonym (column `Species_NCBI`: name in the reference database). The full table (including complete sequences) can be downloaded.
 
 ---
 
 ## Demonstration
 
-![](README/Shiny_2.gif)
+![GAPeDNA demo](README/GAPeDNA_demo.gif)
 
 ---
 

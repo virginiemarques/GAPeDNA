@@ -76,9 +76,8 @@ panel2 <- tabPanel("Extract sequences",fluid = TRUE, icon = icon("dna"),
                        # Main 
                      
                        mainPanel(
-                         h5("Open a .csv file for the World maps panel to display a table with their sequences and number of mismatches on each primer"),
+                         h5("Open a .csv file for the World maps panel to display a table with their sequences"),
                          h5("You can search species name as well as sequences on the search box, and download the full table"),
-                         h5("A high number of mismatches can lead to decrease chances of amplification"),
                          br(),br(),
                          column(width = 10, DT::dataTableOutput("table_output_sequences"))
                        ))
@@ -113,7 +112,8 @@ panel3 <- tabPanel("About", fluid = TRUE, icon = icon("info-circle"),
       div(class = "note-box",
         tags$b("Important: "),
         "Reference sequences can now be recovered even in the absence of the 
-        binding site in silico. A maximum of 3 mismatches per primer is tolerated."
+        binding site in silico. A maximum of 3 mismatches per primer is tolerated; the number of
+        mismatches of each sequence is not reported (CRABS does not count them)."
       )
     ),
 

@@ -44,10 +44,13 @@ iucn_names <- c(EX = "Extinct", EW = "Extinct in the Wild", CR = "Critically End
 # Table caption: one coloured chip per IUCN category
 iucn_legend <- function() {
   htmltools::tags$caption(
-    style = "caption-side: bottom; text-align: center;",
-    "IUCN categories: ",
+    # Dark text: the theme's default caption colour is light grey and unreadable on the coloured chips
+    style = "caption-side: bottom; text-align: center; color: #2c3e50; font-size: 13px; padding-top: 10px; line-height: 2;",
+    htmltools::tags$b("IUCN categories: "),
     lapply(names(iucn_colours), function(k) {
-      htmltools::span(style = sprintf("background: %s; padding: 1px 6px; margin: 0 2px; border: 1px solid #ccc; white-space: nowrap;",
+      htmltools::span(style = sprintf(paste("display: inline-block; background: %s; color: #2c3e50; padding: 0 8px;",
+                                            "margin: 2px; border: 1px solid rgba(0, 0, 0, 0.15); border-radius: 10px;",
+                                            "line-height: 20px; white-space: nowrap;"),
                                       iucn_colours[[k]]),
                       if (k == "Not evaluated") k else paste0(k, ": ", iucn_names[[k]]))
     })

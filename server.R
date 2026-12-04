@@ -221,13 +221,12 @@ function(input, output, session){
     markers <- unique(dataframe_sequence()$Marker)
     in_markers <- paste0("IN (", paste(rep("?", length(markers)), collapse = ", "), ")")
     dbGetQuery(con, paste0("
-      SELECT Marker, Species, Species_NCBI, forward_mismatch, reverse_mismatch, sequence
+      SELECT Marker, Species, Species_NCBI, sequence
       FROM (
-        SELECT marker AS Marker, species AS Species, species AS Species_NCBI, seq_order,
-               forward_mismatch, reverse_mismatch, sequence
+        SELECT marker AS Marker, species AS Species, species AS Species_NCBI, seq_order, sequence
         FROM sequences WHERE marker ", in_markers, "
         UNION ALL
-        SELECT q.marker, n.species, q.species, q.seq_order, q.forward_mismatch, q.reverse_mismatch, q.sequence
+        SELECT q.marker, n.species, q.species, q.seq_order, q.sequence
         FROM sequences q JOIN species_names n ON n.ncbi_species = q.species
         WHERE q.marker ", in_markers, "
       )
