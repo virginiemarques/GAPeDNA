@@ -1,47 +1,7 @@
-# Library 
-# update.packages(c("shiny", "leaflet", "htmlwidgets", "htmltools", "sf", "tidyverse", "viridis", "shinythemes", "DT", "shinydashboard"), ask=F)
-# if (!require("pacman")) install.packages("pacman") ; library(pacman)
-# pacman::p_load(shiny, leaflet, htmlwidgets, htmltools, sf, tidyverse, shinythemes, DT, shinydashboard)
-
-library(shiny)
-library(leaflet)
-library(htmltools)
-library(sf)
-library(dplyr)
-library(DT)
-library(purrr)
-
-# Load data
-load("data/data_for_GAPeDNA_maps.Rdata")
-load("data/data_for_GAPeDNA_ref.Rdata")
-
-# Add a file to guide decision within the app
-organisation <- data.frame(
-  taxa = c(
-    "Marine fish", "Marine fish", "Marine fish",
-    "Freshwater fish", "Freshwater fish",
-    "Elasmobranches", "Elasmobranches", "Elasmobranches", "Elasmobranches"
-  ),
-  resolution = c(
-    "Provinces", "Ecoregions", "World",
-    "Basins", "World",
-    "Ecoregions", "Provinces", "Basins", "World"
-  ),
-  data_chosen = c(
-    "occurence_marine_province", "occurence_marine_ecoregion", "occurence_marine_world",
-    "occurence_freshwater_basin", "occurence_freshwater_world",
-    "occurence_shark_ecoregion", "occurence_shark_province", "occurence_shark_basin", "occurence_shark_world"
-  ),
-  geometry = c(
-    "marine_province", "marine_ecoregion", "marine_world",
-    "freshwater_basin", "freshwater_world",
-    "marine_ecoregion", "marine_province", "freshwater_basin", "marine_world"
-  ),
-  stringsAsFactors = FALSE
-)
+# Libraries, data connection and shared objects are set in global.R
 
 # SERVER
-function(input, output){
+function(input, output, session){
   
   # ----------------------------------------------------------------------------------------------------------- # 
   # PANEL 1 
@@ -52,73 +12,66 @@ function(input, output){
   # Geo choice
   output$control_resolution <- renderUI({
     selectInput("resolution_chosen", label = "Choose a geographic resolution", 
-                choices = organisation %>% dplyr::filter(taxa == input$taxon_chosen) %>% dplyr::select(resolution) %>% pull())
+                choices = datasets %>% dplyr::filter(taxa == input$taxon_chosen) %>% dplyr::select(resolution) %>% pull())
+  })
+  
+  # Primers designed for the chosen taxon (data/primer_targets.csv)
+  taxon_primers <- reactive({
+    req(input$taxon_chosen)
+    primers_type %>%
+      dplyr::filter(marker %in% primer_targets$marker[primer_targets$taxa == input$taxon_chosen])
+  })
+  
+  # Keep the current choice when it is still available
+  keep_selected <- function(current, choices, default = choices[1]) {
+    if (!is.null(current) && current %in% choices) current else default
+  }
+  
+  # Position choice: only positions with a primer for the chosen taxon
+  output$control_position <- renderUI({
+    choices <- unique(taxon_primers()$marker_position)
+    selectInput("marker_position", label = "Choose a mitochondrial position", choices = choices,
+                selected = keep_selected(isolate(input$marker_position), choices,
+                                         default = if ("12S" %in% choices) "12S" else choices[1]))
   })
   
   # Marker choice
   output$control_marker <- renderUI({
-    selectInput("the_marker", label = "Choose a primer pair", 
-                choices = primers_type %>% dplyr::filter(marker_position == input$marker_position) %>% dplyr::select(marker_single) %>% pull())
+    req(input$marker_position)
+    choices <- taxon_primers() %>% dplyr::filter(marker_position == input$marker_position) %>% pull(marker)
+    selectInput("the_marker", label = "Choose a primer pair", choices = choices,
+                selected = keep_selected(isolate(input$the_marker), choices))
   })
   
   # ------- Dataset --------- # 
   
-  # Select the chosen dataset & put it in reactive mode 
-  datasetInput1 <- reactive({
-    # Verify the input or not null before selection
-    req(input$taxon_chosen)
-    req(input$resolution_chosen)
-    # Get the dataset
-    organisation %>%
-      dplyr::filter(taxa == input$taxon_chosen) %>% 
-      dplyr::filter(resolution == input$resolution_chosen) %>% 
-      dplyr::select(data_chosen) %>%
-      pull(data_chosen) %>%
-      get()
-  })
-  
-  # Store the geometry corresponding to the chosen dataset
-  dataset_geometry <- reactive({
-    # Verify the input or not null before selection
-    req(input$taxon_chosen)
-    req(input$resolution_chosen)
-    # Get the dataset
-    organisation %>%
-      dplyr::filter(taxa == input$taxon_chosen) %>% 
-      dplyr::filter(resolution == input$resolution_chosen) %>% 
-      dplyr::select(geometry) %>%
-      pull(geometry) %>%
-      get()
-  })
-  
-  # Filter by the chosen primer and transform as spatial object
+  # Percentage of sequenced species per region for the chosen taxon, resolution & primer, as spatial object
   datasetInput <- reactive({ 
-    # Verification 
-    req(input$the_marker)
+    # Verify the input or not null before selection
+    req(input$taxon_chosen, input$resolution_chosen, input$the_marker)
+    # Map layer corresponding to the chosen dataset
+    layer_chosen <- datasets %>%
+      dplyr::filter(taxa == input$taxon_chosen, resolution == input$resolution_chosen) %>%
+      pull(layer)
+    req(length(layer_chosen) == 1)
     # Get dataset
-    datasetInput1() %>%
-      dplyr::filter(marker == input$the_marker) %>%
-      left_join(., dataset_geometry()) %>%
-      st_as_sf()
-    # st_crs(datasetInput1()) <- st_crs(datasetInput1())
+    stats <- dbGetQuery(con, "
+      SELECT region AS RegionName, n_tot AS nombre_tot, n_seq AS nombre_seq, pct_seq AS pourcent_seq
+      FROM region_stats
+      WHERE taxa = ? AND resolution = ? AND marker = ?",
+      params = list(input$taxon_chosen, input$resolution_chosen, input$the_marker))
+    geometries[[layer_chosen]] %>%
+      inner_join(stats, by = "RegionName")
   })
   
   # -------- Map Leaflet ------ # 
 
-  # The leaflet map
+  # Color palette
+  conpal <- colorNumeric(palette = "YlOrRd", domain = c(0,100))
+  
+  # The leaflet map: base map drawn once, polygons are updated below
   output$map <- renderLeaflet({
-    # Verif
-    req(datasetInput1())
-    req(datasetInput())
-    # Labels in %
-    labels <- sprintf(
-      "<strong>%s</strong><br/>%g %% sequenced <br/> %g / %g sequenced species",
-      datasetInput()$RegionName,  datasetInput()$pourcent_seq, datasetInput()$nombre_seq, datasetInput()$nombre_tot) %>% 
-      lapply(htmltools::HTML)
-    # Color palette
-    conpal <- colorNumeric(palette = "YlOrRd", domain = c(0,100))
-    # Print map
-    map <- leaflet(datasetInput()) %>%
+    leaflet() %>%
       addProviderTiles(
         "Esri.WorldStreetMap",
         options = providerTileOptions(
@@ -133,11 +86,24 @@ function(input, output){
         opacity = 1, 
         title = "Percentage of <br>species sequenced",
         position = "bottomright"
-      ) %>%
+      )
+  }) # End of leaflet
+  
+  # Swap the polygons when the dataset changes, without reloading the map tiles
+  observe({
+    data_map <- datasetInput()
+    # Labels in %
+    labels <- sprintf(
+      "<strong>%s</strong><br/>%g %% sequenced <br/> %g / %g sequenced species",
+      data_map$RegionName, data_map$pourcent_seq, data_map$nombre_seq, data_map$nombre_tot) %>% 
+      lapply(htmltools::HTML)
+    # Print polygons
+    leafletProxy("map", data = data_map) %>%
+      clearShapes() %>%
       addPolygons(
         layerId = ~RegionName, group = "continuous",
         smoothFactor = 1, fillOpacity = 1,
-        fillColor = ~conpal(datasetInput()$pourcent_seq),
+        fillColor = ~conpal(pourcent_seq),
         weight = 1,
         opacity = 1,
         color = "grey",
@@ -156,7 +122,7 @@ function(input, output){
           direction = "auto"
         )
       )
-  }) # End of leaflet
+  })
   
   
   # ------- The reactive table ------ # 
@@ -172,29 +138,25 @@ function(input, output){
     #print(event$id) # Verification
   })
   
-  # The table
-  table_display <- reactive(all_occurences_list %>%
-                              # Choose among the correct dataset for resolution & target group
-                              filter(taxa == input$taxon_chosen) %>%
-                              filter(spatial_resolution == input$resolution_chosen) %>%
-                              # select polygon ID
-                              filter(RegionName %in% SelectedID())%>% 
-                              # Link to IUCN 
-                              left_join(., all_iucn_tab[, c("Family", "Species_name", "IUCN")]) %>%
-                              mutate(IUCN = case_when(
-                                is.na(IUCN) ~ "Not evaluated", 
-                                TRUE ~ IUCN
-                              )) %>%
-                              mutate(IUCN = as.factor(IUCN)) %>%
-                              rename(Species = Species_name) %>%
-                              # Select data
-                              dplyr::select(RegionName, Species, IUCN) %>%
-                              mutate(Sequenced = ifelse(test = Species %in% c(list_species_name[[input$the_marker]], list_species_name_fish_verif[[input$the_marker]]), yes="Yes", no="No")) %>%
-                              mutate(Marker = input$the_marker) %>%
-                              mutate(Sequenced = as.factor(Sequenced)) %>%                              
-                              dplyr::select(RegionName, Marker, Species, IUCN, Sequenced) %>%
-                              arrange(Species)
-                            )
+  # The table: species of the selected polygon, with IUCN category and sequencing status for the chosen primer
+  table_display <- reactive({
+    req(input$taxon_chosen, input$resolution_chosen, input$the_marker, SelectedID())
+    dbGetQuery(con, "
+      SELECT o.region AS RegionName,
+             ? AS Marker,
+             o.species AS Species,
+             COALESCE(i.iucn, 'Not evaluated') AS IUCN,
+             CASE WHEN s.species IS NULL THEN 'No' ELSE 'Yes' END AS Sequenced
+      FROM occurrence o
+      LEFT JOIN iucn i ON i.species = o.species
+      LEFT JOIN species_sequenced s ON s.species = o.species AND s.marker = ?
+      WHERE o.taxa = ? AND o.resolution = ? AND o.region = ?
+      ORDER BY o.species",
+      params = list(input$the_marker, input$the_marker,
+                    input$taxon_chosen, input$resolution_chosen, SelectedID())) %>%
+      mutate(IUCN = as.factor(IUCN),
+             Sequenced = as.factor(Sequenced))
+  })
   
   # Print the DT table
   output$tableau = DT::renderDataTable({
@@ -207,14 +169,11 @@ function(input, output){
               options = list(columnDefs = list(list(className = 'dt-center', targets = "_all"))),
               rownames = FALSE,
               filter='top', 
-              caption = htmltools::tags$caption(
-                style = 'caption-side: bottom; text-align: center;',
-                'UICN categories: ', 
-                htmltools::em('DD: Data Deficient, CR: Critically endangered, EN: Engangered, VU: Vulnerable, NT: Near Threatened, LC: Least Concern'))) %>%
+              caption = iucn_legend()) %>%
       formatStyle('Sequenced',
                   backgroundColor = styleEqual(c("No","Yes"), c('#F7FBFF', '#abf9bc'))) %>% 
       formatStyle('IUCN',
-                  backgroundColor = styleEqual(c("CR", "EN", "VU", "NT", "LC","Not evaluated", "DD"), c('#f7c283', '#f7d383', '#f7e183', '#f7ef83', '#abf9bc', '#F7FBFF', '#F7FBFF')))
+                  backgroundColor = styleEqual(names(iucn_colours), unname(iucn_colours)))
     
   })
   
@@ -243,17 +202,26 @@ function(input, output){
     data
   })
   
-  # Merge species with sequence data - needs to specify the marker -- add a selection thing? 
-  # Isolate the marker chosen
-  marker_sequences <- reactive(
-    dataframe_sequence() %>%
-    select(Marker) %>% distinct(Marker) %>% pull() 
-  )
-  
-  # Select sequences within the list corresponding to the marker of interest
+  # Sequences of the in silico PCR for the marker(s) of the uploaded table.
+  # Species = name of the occurrence data; Species_NCBI = name under which the sequence is stored in the
+  # reference database: a species sequenced under a synonym also gets the sequences of that synonym (species_names)
   ecopcr_for_marker <- reactive({
-    list_insilico_df[[marker_sequences()]]
-})
+    markers <- unique(dataframe_sequence()$Marker)
+    in_markers <- paste0("IN (", paste(rep("?", length(markers)), collapse = ", "), ")")
+    dbGetQuery(con, paste0("
+      SELECT Marker, Species, Species_NCBI, forward_mismatch, reverse_mismatch, sequence
+      FROM (
+        SELECT marker AS Marker, species AS Species, species AS Species_NCBI, seq_order,
+               forward_mismatch, reverse_mismatch, sequence
+        FROM sequences WHERE marker ", in_markers, "
+        UNION ALL
+        SELECT q.marker, n.species, q.species, q.seq_order, q.forward_mismatch, q.reverse_mismatch, q.sequence
+        FROM sequences q JOIN species_names n ON n.ncbi_species = q.species
+        WHERE q.marker ", in_markers, "
+      )
+      ORDER BY Marker, Species, Species_NCBI, seq_order"),
+      params = as.list(c(markers, markers)))
+  })
   
   # Merge sequence and occurrence data for download
   data_seq_download <- reactive({
@@ -261,10 +229,7 @@ function(input, output){
     req(input$datafile_forseq)
     # Proceed to add sequences
     dataframe_sequence() %>%
-      as.data.frame() %>%
-    left_join(., as.data.frame(ecopcr_for_marker()), by=c("Species" = "species_name")) %>%
-    # Clean columns
-    select(-taxid, -genus_name, -family_name, -order_name, -class_name, -marker_name, -taxa_group) %>%
+      left_join(ecopcr_for_marker(), by = c("Species", "Marker"), relationship = "many-to-many") %>%
       mutate(IUCN = as.factor(IUCN),
              Sequenced = as.factor(Sequenced))
   })
@@ -293,8 +258,7 @@ function(input, output){
       formatStyle('Sequenced',
                   backgroundColor = styleEqual(c("No","Yes"), c('#F7FBFF', '#abf9bc'))) %>% 
       formatStyle('IUCN',
-                  backgroundColor = styleEqual(c("CR", "EN", "VU", "NT", "LC","Not evaluated", "DD"), 
-                                               c('#f7c283', '#f7d383', '#f7e183', '#f7ef83', '#abf9bc', '#F7FBFF', '#F7FBFF')))
+                  backgroundColor = styleEqual(names(iucn_colours), unname(iucn_colours)))
   })
   
   # Download the sequence table

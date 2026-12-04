@@ -1,0 +1,22 @@
+Type: Shiny
+Package: GAPeDNA
+Title: Taxonomic Coverage Gaps in eDNA Reference Databases
+Version: 2.0.0
+Description: Shiny app mapping, for a given primer pair and taxonomic group,
+    the proportion of species represented in the reference database across
+    spatial regions worldwide. This file only lists the
+    packages the app needs; the app is not an installable R package.
+License: MIT + file LICENSE
+Depends: R (>= 4.1)
+Imports:
+    DBI,
+    DT,
+    dplyr,
+    duckdb,
+    htmltools,
+    leaflet,
+    sf,
+    shiny,
+    shinycssloaders,
+    shinythemes
+Encoding: UTF-8
