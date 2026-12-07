@@ -1,8 +1,8 @@
 marker,Marine fish,Freshwater fish,Elasmobranches
 Bylemans_12S,yes,yes,yes
-Evans_12S_Am12s,yes,yes,yes
-Evans_12S_ac12s,yes,yes,yes
-Kelly_12S,yes,yes,yes
+Evans_12S_Am12s,yes,yes,no
+Evans_12S_ac12s,yes,yes,no
+Kelly_12S,yes,yes,no
 Miya_12S_MiFishE,no,no,yes
 Miya_12S_MiFish_U,yes,yes,yes
 Riaz_12S_Vert01,yes,yes,yes
@@ -11,15 +11,15 @@ Taberlet_12S_Chon01,no,no,yes
 Taberlet_12S_teleo2,yes,yes,yes
 Valentini_12S_teleo,yes,yes,yes
 DiBattista_16S,yes,yes,yes
-Evans_16S_Ac16s,yes,yes,yes
-Evans_16S_ve16s,yes,yes,yes
-Kitano_16S,yes,yes,yes
-McInnes_16S,yes,yes,yes
-Palumbi_16S,yes,yes,yes
-Shaw_16S,yes,yes,yes
+Evans_16S_Ac16s,yes,yes,no
+Evans_16S_ve16s,yes,yes,no
+Kitano_16S,yes,yes,no
+McInnes_16S,yes,yes,no
+Palumbi_16S,yes,yes,no
+Shaw_16S,yes,yes,no
 Fields_COI_SharkMiniF1,no,no,yes
 Fields_COI_SharkMiniF2,no,no,yes
 West_COI_ElasDegF1,no,no,yes
-Kocher_CytB,yes,yes,yes
-Miya_CytB,yes,yes,yes
-Thomsen_CytB_cb,yes,yes,yes
+Kocher_CytB,yes,yes,no
+Miya_CytB,yes,yes,no
+Thomsen_CytB_cb,yes,yes,no
