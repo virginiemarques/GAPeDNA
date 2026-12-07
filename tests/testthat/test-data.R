@@ -8,7 +8,8 @@ test_that("each Parquet file has the columns the app uses", {
     "region_stats.parquet"      = c("taxa", "resolution", "region", "marker", "n_tot", "n_seq", "pct_seq"),
     "iucn.parquet"              = c("species", "iucn"),
     "sequences.parquet"         = c("marker", "species", "seq_order", "forward_mismatch", "reverse_mismatch", "sequence"),
-    "species_names.parquet"     = c("species", "ncbi_species")
+    "species_names.parquet"     = c("species", "ncbi_species"),
+    "map_shapes.parquet"        = c("layer", "region", "shape")
   )
   for (file in names(expected)) {
     missing <- setdiff(expected[[file]], columns_of(file))
@@ -16,12 +17,11 @@ test_that("each Parquet file has the columns the app uses", {
   }
 })
 
-test_that("datasets.csv lists existing map layers", {
+test_that("datasets.csv lists map layers of map_shapes.parquet", {
   expect_setequal(names(datasets), c("taxa", "resolution", "layer"))
   expect_false(anyDuplicated(datasets[c("taxa", "resolution")]) > 0)
-  for (layer in unique(datasets$layer)) {
-    expect(file.exists(data_path("layers", paste0(layer, ".parquet"))), paste("missing layer", layer))
-  }
+  layers <- read_pq("map_shapes.parquet", "SELECT DISTINCT layer FROM t")$layer
+  for (layer in unique(datasets$layer)) expect(layer %in% layers, paste("no polygons for layer", layer))
 })
 
 test_that("region_stats values are consistent", {
@@ -42,8 +42,8 @@ test_that("every taxon x resolution of datasets.csv has statistics, and each reg
     regions <- stats$region[stats$taxa == d$taxa & stats$resolution == d$resolution]
     label <- paste(d$taxa, "/", d$resolution)
     expect(length(regions) > 0, paste(label, ": no rows in region_stats"))
-    polygons <- read_pq(file.path("layers", paste0(d$layer, ".parquet")), "SELECT RegionName FROM t")$RegionName
-    expect(!anyDuplicated(polygons), paste(d$layer, ": duplicated RegionName"))
+    polygons <- read_pq("map_shapes.parquet", sprintf("SELECT region FROM t WHERE layer = '%s'", d$layer))$region
+    expect(!anyDuplicated(polygons), paste(d$layer, ": duplicated region"))
     no_polygon <- setdiff(regions, polygons)
     expect(length(no_polygon) == 0,
            sprintf("%s: %d region(s) without polygon in %s, e.g. %s", label, length(no_polygon), d$layer,
@@ -79,7 +79,8 @@ test_that("species names are Genus_species, not a genus alone", {
 test_that("tables have no missing or duplicated keys", {
   keys <- list("occurrence.parquet" = c("taxa", "resolution", "region", "species"),
                "species_sequenced.parquet" = c("marker", "species"), "species_names.parquet" = c("species", "ncbi_species"),
-               "region_stats.parquet" = c("taxa", "resolution", "region", "marker"), "iucn.parquet" = "species")
+               "region_stats.parquet" = c("taxa", "resolution", "region", "marker"), "iucn.parquet" = "species",
+               "map_shapes.parquet" = c("layer", "region"))
   for (file in names(keys)) {
     k <- keys[[file]]
     tbl <- sprintf("read_parquet('%s')", data_path(file))

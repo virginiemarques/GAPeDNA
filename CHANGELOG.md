@@ -16,9 +16,15 @@ reference database and data pipeline. Data from earlier versions can no longer b
   `Generate_data_GAPeDNA` in `data/` (33 MB instead of 113 MB of `.Rdata`),
   with no build step; small tables are loaded into an in-memory DuckDB at
   startup (< 1 s), sequences are read on demand
-  - region polygons stored as GeoParquet in `data/layers/`
-  - `.Rdata` exports, `gapedna.duckdb`, `geometries.rds` and
-    `data-raw/build_db.R` no longer used
+  - region polygons read ready-made from `data/map_shapes.parquet` (step 07 of `Generate_data_GAPeDNA`):
+    simplified (0.05 degree), coordinates rounded, already in the format sent to the browser; startup ~1 s
+  - `.Rdata` exports, `gapedna.duckdb`, `geometries.rds`, `data/layers/`, `data-raw/build_db.R` and the
+    `sf` package no longer used
+- Faster World maps: polygons are sent to the browser only when the taxon or the resolution changes
+  (freshwater basins: 1.6 MB instead of 4.5 MB, drawn in 0.2 s instead of 1.2 s locally); a new primer
+  recolours the regions and updates their labels in place (`www/restyle.js`), without reloading the map,
+  keeping zoom and position
+- Waiting wheel on the map while new polygons are drawn, on a light veil over the map
 - `datasets.csv` and `primer_targets.csv` moved from `data-raw/` to `data/`;
   primer targets are checked against the data at startup
 - Extract sequences pane: the empty `forward_mismatch` and `reverse_mismatch` columns are removed from

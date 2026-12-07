@@ -179,3 +179,17 @@ img {
   margin-top: 30px;
   padding-bottom: 10px;
 }
+
+/* World maps: while new polygons are drawn, a white veil with the waiting wheel covers the map
+   (shinycssloaders puts the wheel behind the output when the output stays visible, hide.ui = FALSE;
+   leaflet's panes and controls go up to z-index 1000) */
+.shiny-spinner-output-container .load-container:not(.shiny-spinner-hidden):has(+ #map) {
+  z-index: 1001;
+  top: 0;
+  bottom: 0;
+  transform: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.6);
+}
